@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Paste a product link and compare prices across Indian online stores.">
+  <title>BestDeals | Paste a link, find the lowest price</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap bar">
+      <a class="logo" href="/"><i aria-hidden="true">🏷️</i>Best<span>Deals</span></a>
+      <form id="searchForm" class="pastebox">
+        <span aria-hidden="true">🔗</span>
+        <input id="input" type="text" required maxlength="2000" placeholder="Paste a link from Amazon, Flipkart, Croma, realme… or search a product" aria-label="Product link or name">
+        <button class="paste" type="button" id="pasteBtn">Paste</button>
+        <button class="btn primary" type="submit">⚡ Compare prices</button>
+      </form>
+      <nav>
+        <button id="cartBtn" class="nav-btn" type="button" aria-label="Open cart">🛒 <span>Cart</span> <b id="cartCount" class="badge">0</b></button>
+        <a class="nav-btn" href="#saved" aria-label="Saved products">♥ <span>Saved</span> <b id="savedCount" class="badge">0</b></a>
+        <button id="historyBtn" class="nav-btn" type="button" aria-label="Search history">🕘 <span>History</span> <b id="historyCount" class="badge">0</b></button>
+        <button id="dealsBtn" class="nav-btn boxed" type="button" aria-label="Today's deals">🔥 <span>Today's deals</span></button>
+        <button id="themeBtn" class="nav-btn" type="button" aria-label="Switch light or dark theme">◐</button>
+        <button id="menuBtn" class="nav-btn boxed" type="button" aria-label="Open menu">☰ <span>Menu</span></button>
+      </nav>
+    </div>
+  </header>
+
+  <dialog id="menu" class="drawer right" aria-label="Menu">
+    <div class="drawer-head"><b>Menu</b><button class="btn" data-close type="button">✕</button></div>
+    <div class="who"><span id="profileInitial" class="avatar tone0"></span><div><b id="profileName"></b><small id="profileEmail"></small></div></div>
+    <details><summary>👤 My profile</summary>
+      <form id="profileForm">
+        <label for="pName">Name</label><input type="text" id="pName" maxlength="40" autocomplete="name">
+        <label for="pEmail">Email (fills in price alerts)</label><input type="email" id="pEmail" maxlength="120" autocomplete="email">
+        <button class="btn primary">Save profile</button>
+        <p id="profileSaved" class="hint" aria-live="polite"></p>
+      </form>
+    </details>
+    <button class="menu-item" type="button" data-open="#cart">🛒 My cart</button>
+    <button class="menu-item" type="button" data-open="#historyPanel">🕘 Search history</button>
+    <a class="menu-item" href="#saved">♥ Saved products</a>
+    <details><summary>🔔 My price alerts</summary><div id="alertList"></div><p class="hint">To delete an alert, use the link in its email.</p></details>
+    <details><summary>❓ Help</summary>
+      <p><b>How do I compare?</b> Copy a product link from a store, paste it in the box and press Compare prices.</p>
+      <p><b>Why is a store missing?</b> See the "Missing stores" box under the store prices.</p>
+      <p><b>Can I pay here?</b> No. The cart keeps your choices, and you buy on the store's website.</p>
+    </details>
+    <details><summary>ℹ️ About BestDeals</summary><p>BestDeals compares product prices across online stores and tells you when a price drops.</p></details>
+    <details><summary>🔒 Privacy</summary><p>Your profile, cart, history and saved products stay in this browser. Your email is sent to our server only when you set a price alert.</p></details>
+    <button class="menu-item danger" type="button" id="clearData">🗑️ Clear my data</button>
+  </dialog>
+
+  <dialog id="cart" class="drawer right" aria-label="Cart">
+    <div class="drawer-head"><b>🛒 My cart</b><button class="btn" data-close type="button">✕</button></div>
+    <div id="cartBody"></div>
+  </dialog>
+
+  <dialog id="historyPanel" class="drawer right" aria-label="Search history">
+    <div class="drawer-head"><b>🕘 Search history</b><button class="btn" data-close type="button">✕</button></div>
+    <div id="historyBody"></div>
+  </dialog>
+
+  <main class="wrap">
+    <div id="notice"></div>
+
+    <section id="home">
+      <div class="intro">
+        <h1>Paste a link. <em>Pay less.</em></h1>
+        <p>Copy a product link from any store into the search bar above. BestDeals compares the price across stores.</p>
+      </div>
+      <div class="deals-block">
+        <h2>🔥 Today's deals <small>3 hand-picked trending products</small></h2>
+        <div class="deals"></div>
+      </div>
+    </section>
+
+    <div id="status" aria-live="polite"></div>
+
+    <div id="results" hidden>
+      <div class="top-row">
+        <section class="product card" id="productCard"></section>
+
+        <aside class="card alert-card">
+          <h2>🔔 Price drop alert</h2>
+          <form id="alertForm">
+            <label for="target">Get notified when the price is <output id="targetOut"></output> or less</label>
+            <input type="range" id="targetRange" aria-label="Target price slider">
+            <div class="alert-fields">
+              <input type="number" id="target" min="1" required aria-label="Target price">
+              <input type="email" id="email" required maxlength="120" placeholder="Your email address" aria-label="Your email">
+            </div>
+            <button class="btn primary">Set price alert</button>
+            <p id="alertMsg" class="hint" aria-live="polite"></p>
+          </form>
+          <p id="mailNotice" class="warn" hidden>⚠️ Email is not set up on this server yet, so alerts are not sent by email.</p>
+        </aside>
+      </div>
+
+      <section>
+        <h2>Store prices <small>lowest highlighted</small></h2>
+        <div id="offers" class="stores"></div>
+        <p class="hint">Prices come from Google Shopping and can change. Check the store before you pay.</p>
+      </section>
+
+      <section class="card">
+        <h2>📉 Price drop graph</h2>
+        <div id="priceChart"></div>
+      </section>
+
+      <div class="split">
+        <section id="compareSection">
+          <h2>Side-by-side comparison <small>better values in green</small></h2>
+          <div id="compare" class="card flush"></div>
+        </section>
+
+        <div>
+          <section>
+            <h2 id="similarTitle">Similar products</h2>
+            <p class="hint">Tick up to 3 to put them in the comparison.</p>
+            <div id="similar" class="grid small"></div>
+          </section>
+          <section class="deals-block" id="sideDeals">
+            <h2>🔥 Today's deals <small>hand-picked</small></h2>
+            <div class="deals"></div>
+          </section>
+        </div>
+      </div>
+
+      <section class="card">
+        <div class="tabs" role="tablist">
+          <button role="tab" data-tab="reviews" aria-selected="true">Ratings and reviews</button>
+          <button role="tab" data-tab="specs" aria-selected="false">Specifications</button>
+        </div>
+        <div id="tabBody"></div>
+      </section>
+    </div>
+
+    <section id="how" class="steps">
+      <article><b>🔗</b><h3>Copy</h3><p>Open a product on any store and copy its link.</p></article>
+      <article><b>⚖️</b><h3>Compare</h3><p>See each store's price, ratings, reviews and specifications.</p></article>
+      <article><b>🔔</b><h3>Wait</h3><p>Set a target price and get an email when it drops.</p></article>
+    </section>
+
+    <section id="saved">
+      <h2>Saved products</h2>
+      <div id="savedList" class="grid"></div>
+    </section>
+  </main>
+
+  <button id="topBtn" class="top-btn" type="button" aria-label="Back to top" hidden>↑</button>
+  <div id="quota" class="quota" hidden></div>
+  <div id="toast" class="toast" role="status"></div>
+
+  <footer class="footer"><div class="wrap">&copy; 2026 BestDeals. All rights reserved.</div></footer>
+  <script src="/specs.js"></script>
+  <script src="/menu.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

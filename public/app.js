@@ -21,6 +21,18 @@
   };
   let saved = storage.get("saved", []);
 
+  // Shared by everyone using the site; the day starts at 00:00 UTC.
+  async function showQuota() {
+    try {
+      const { searches } = await api("/api/status");
+      const reset = new Date(new Date().setUTCHours(24, 0, 0, 0)).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit" });
+      const left = Math.max(0, searches.limit - searches.used);
+      $("#quota").innerHTML = `<b>${left} of ${searches.limit}</b> searches left today<small>Shared by all visitors · resets ${esc(reset)}</small>`;
+      $("#quota").classList.toggle("low", left <= 5);
+      $("#quota").hidden = false;
+    } catch { /* the counter is optional */ }
+  }
+
   async function api(path, body) {
     let res;
     try {
@@ -29,6 +41,7 @@
       throw new Error("Cannot reach the BestDeals server. Start it with start.bat, then try again.");
     }
     const data = await res.json().catch(() => ({}));
+    if (body) showQuota(); // a request with a body may have used a search
     if (!res.ok) throw new Error(data.error || "Request failed");
     return data;
   }
@@ -491,6 +504,7 @@
   addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(() => { if (current && !$("#results").hidden) renderHistory(); }, 200); });
 
   loadDeals();
+  showQuota();
   renderSaved();
   api("/api/status").then((s) => {
     $("#mailNotice").hidden = s.email;

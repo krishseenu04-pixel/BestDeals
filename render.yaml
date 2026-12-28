@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: bestdeals
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: SERPAPI_KEY
+        sync: false
+      - key: DAILY_SEARCH_LIMIT
+        value: "30"
